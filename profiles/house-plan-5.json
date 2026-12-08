@@ -1,0 +1,79 @@
+{
+  "projectName": "Vibe home - House Plan 5",
+  "projectCode": "HNP",
+  "defaultUnitSystem": "mm",
+  "defaultRevitVersion": "2025",
+  "protectedDocuments": {
+    "exactTitles": [
+      "Home_ARC",
+      "Home_STR",
+      "Home_MEP"
+    ],
+    "exactFileNames": [
+      "Home_ARC.rvt",
+      "Home_STR.rvt",
+      "Home_MEP.rvt"
+    ],
+    "scratchMarkers": [
+      "-mcp-test",
+      "_mcp-test",
+      "-sandbox",
+      "_sandbox"
+    ]
+  },
+  "coordinates": {
+    "plotWidthMm": 18000,
+    "plotDepthMm": 10000,
+    "houseWidthMm": 12000,
+    "houseDepthMm": 8000,
+    "originDescription": "Revit Internal Origin / Project Base Point (0,0) sits at Grid 1-A; X_site = x_h (+X East), Y_site = -y_h (+Y True North)."
+  },
+  "grids": {
+    "x": [
+      { "name": "1", "houseMm": 0, "siteMm": 0 },
+      { "name": "2", "houseMm": 4000, "siteMm": 4000 },
+      { "name": "3", "houseMm": 7600, "siteMm": 7600 },
+      { "name": "4", "houseMm": 12000, "siteMm": 12000 }
+    ],
+    "y": [
+      { "name": "A", "houseMm": 0, "siteMm": 0 },
+      { "name": "B", "houseMm": 3800, "siteMm": -3800 },
+      { "name": "C", "houseMm": 8000, "siteMm": -8000 }
+    ]
+  },
+  "levels": [
+    { "name": "Yard", "sslMm": -100, "fflMm": 0, "finishMm": 100, "clearHeightMm": null, "rcSlabMm": 100, "wcRecessMm": 0 },
+    { "name": "1F", "sslMm": 400, "fflMm": 450, "finishMm": 50, "clearHeightMm": 3100, "rcSlabMm": 120, "wcRecessMm": -50 },
+    { "name": "2F", "sslMm": 4000, "fflMm": 4050, "finishMm": 50, "clearHeightMm": 2800, "rcSlabMm": 120, "wcRecessMm": -50 },
+    { "name": "3F", "sslMm": 7280, "fflMm": 7350, "finishMm": 70, "clearHeightMm": 2500, "rcSlabMm": 120, "wcRecessMm": 0 },
+    { "name": "Tum", "sslMm": 10180, "fflMm": 10250, "finishMm": 70, "clearHeightMm": null, "rcSlabMm": 100, "wcRecessMm": 0 }
+  ],
+  "namingStandard": {
+    "prefix": "HNP",
+    "pattern": "^HNP_(SC|SF|FD|SL|WA|FL|CL|DR|WN|FN|CW|RL|ME|PF|EE|LF|EF|TG|TB)_[A-Za-z0-9][A-Za-z0-9_\\-\\.]+$",
+    "abbreviations": {
+      "StructuralColumns": "SC",
+      "StructuralFraming": "SF",
+      "StructuralFoundation": "FD",
+      "StructuralFloors": "SL",
+      "Walls": "WA",
+      "Floors": "FL",
+      "Ceilings": "CL",
+      "Doors": "DR",
+      "Windows": "WN",
+      "Furniture": "FN",
+      "Casework": "CW",
+      "Railings": "RL",
+      "MechanicalEquipment": "ME",
+      "PlumbingFixtures": "PF",
+      "ElectricalEquipment": "EE",
+      "LightingFixtures": "LF",
+      "ElectricalFixtures": "EF",
+      "Tags": "TG",
+      "TitleBlocks": "TB"
+    }
+  },
+  "paths": {
+    "sharedParametersFile": "config/shared_parameters.txt"
+  }
+}

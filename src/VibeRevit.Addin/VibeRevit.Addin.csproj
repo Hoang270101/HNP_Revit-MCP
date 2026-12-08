@@ -1,0 +1,31 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(RevitTargetFramework)</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <PlatformTarget>x64</PlatformTarget>
+    <RootNamespace>VibeRevit.Addin</RootNamespace>
+    <AssemblyName>VibeRevit.Addin</AssemblyName>
+    <DefineConstants>$(DefineConstants);$(RevitDefineConstants)</DefineConstants>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <OutputPath>bin\$(Configuration)\R$(RevitVersion)\</OutputPath>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\VibeRevit.Contracts\VibeRevit.Contracts.csproj" />
+    <ProjectReference Include="..\VibeRevit.Logic\VibeRevit.Logic.csproj" />
+    <ProjectReference Include="..\VibeRevit.Revit\VibeRevit.Revit.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Compile-only Revit API references: never copied into the deployed add-in directory -->
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPI" Version="$(RevitApiPackageVersion)" IncludeAssets="compile" PrivateAssets="all" />
+    <PackageReference Include="Nice3point.Revit.Api.RevitAPIUI" Version="$(RevitApiPackageVersion)" IncludeAssets="compile" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\..\profiles\house-plan-5.json" Link="profiles\house-plan-5.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\config\shared_parameters.txt" Link="config\shared_parameters.txt" CopyToOutputDirectory="PreserveNewest" />
+    <EmbeddedResource Include="Resources\Icons\*.png" />
+  </ItemGroup>
+</Project>

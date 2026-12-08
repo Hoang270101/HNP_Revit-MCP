@@ -1,0 +1,19 @@
+# This is a Revit shared parameter file.
+# Do not edit manually.
+*META	VERSION	MINVERSION
+META	2	1
+*GROUP	ID	NAME
+GROUP	1	VibeHome
+*PARAM	GUID	NAME	DATATYPE	DATACATEGORY	GROUP	VISIBLE	DESCRIPTION	USERMODIFIABLE	HIDEWHENNOVALUE
+PARAM	a1000001-5e1e-4b7b-9100-000000000001	VH_Key	TEXT		1	1	Stable Vibe home element identifier for idempotent MCP sync	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000002	VH_Tag	TEXT		1	1	Schedule tag matching House Plan 5 MD/Excel tables	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000003	VH_SpecSource	TEXT		1	1	Workbook/tab source for this element	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000004	VH_LastSync	TEXT		1	1	ISO timestamp of last MCP sync/build	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000005	VH_RoomId	TEXT		1	1	Room ID (RM-001..RM-302) from Room Finishes schedule	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000006	VH_SSL_Elev	TEXT		1	1	Raw concrete structural slab level elevation label (SSL)	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000007	VH_FFL_Elev	TEXT		1	1	Finished floor level elevation label (e.g. FFL +0.450)	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000008	VH_FinishFloor	TEXT		1	1	Flooring finish specification & MAT ID	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000009	VH_FinishWall	TEXT		1	1	Wall finish specification & MAT ID	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000010	VH_FinishCeiling	TEXT		1	1	Ceiling finish specification & MAT ID	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000011	VH_MatId	TEXT		1	1	Master material ID (MAT-01..MAT-14)	1	0
+PARAM	a1000001-5e1e-4b7b-9100-000000000012	VH_TargetArea	AREA		1	1	Target net area from Excel room schedule	1	0

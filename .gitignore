@@ -1,0 +1,15 @@
+bin/
+obj/
+dist/
+logs/
+backups/
+reports/
+scratch/
+docs/clients/
+.vs/
+*.user
+*.suo
+*.log
+*.bak
+*.rvt
+*.rfa

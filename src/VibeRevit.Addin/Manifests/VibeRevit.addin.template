@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8" standalone="no"?>
+<RevitAddIns>
+  <AddIn Type="Application">
+    <Name>VibeRevit MCP v2</Name>
+    <Assembly>VibeRevit\VibeRevit.Addin.dll</Assembly>
+    <AddInId>6A2F9B41-7C1E-4D88-9F53-2B0D77A1C4E2</AddInId>
+    <FullClassName>VibeRevit.Addin.App</FullClassName>
+    <VendorId>VIBE</VendorId>
+    <VendorDescription>Vibe Home Revit MCP v2</VendorDescription>
+  </AddIn>
+</RevitAddIns>

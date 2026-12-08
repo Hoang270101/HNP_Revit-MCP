@@ -1,0 +1,32 @@
+<Project>
+  <PropertyGroup>
+    <RevitVersion Condition="'$(RevitVersion)' == ''">2025</RevitVersion>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <Deterministic>true</Deterministic>
+    <Version>2.0.0-phase0</Version>
+    <Authors>Vibe Home</Authors>
+    <Product>VibeRevit MCP v2</Product>
+  </PropertyGroup>
+
+  <!-- Revit version -> TargetFramework, NuGet API package version, and compile symbols -->
+  <PropertyGroup Condition="'$(RevitVersion)' == '2025'">
+    <RevitTargetFramework>net8.0-windows</RevitTargetFramework>
+    <RevitApiPackageVersion>2025.4.60</RevitApiPackageVersion>
+    <RevitDefineConstants>REVIT2025;REVIT2025_OR_GREATER</RevitDefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RevitVersion)' == '2026'">
+    <RevitTargetFramework>net8.0-windows</RevitTargetFramework>
+    <RevitApiPackageVersion>2026.4.10</RevitApiPackageVersion>
+    <RevitDefineConstants>REVIT2026;REVIT2025_OR_GREATER;REVIT2026_OR_GREATER</RevitDefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(RevitVersion)' == '2027'">
+    <RevitTargetFramework>net10.0-windows</RevitTargetFramework>
+    <RevitApiPackageVersion>2027.4.0</RevitApiPackageVersion>
+    <RevitDefineConstants>REVIT2027;REVIT2025_OR_GREATER;REVIT2026_OR_GREATER;REVIT2027_OR_GREATER</RevitDefineConstants>
+  </PropertyGroup>
+</Project>
