@@ -20,177 +20,148 @@ public sealed class DocumentationAndScriptTools
         _compiler = compiler;
     }
 
-    // =====================================================================
-    // Phase 5B: Documentation (Views, Sheets, Tags, Dimensions, Annotations)
-    // All InfoWrite — safe alongside human 3D modeling!
-    // =====================================================================
-
-    [McpServerTool(Name = "create_views", Title = "Create Plan / Ceiling / Section / Elevation / 3D Views", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Batch-create FloorPlan, CeilingPlan, Section, Elevation, or 3D isometric views with optional scale and ViewTemplate. Classified InfoWrite (non-destructive documentation layer).")]
+    [McpServerTool(Name = "doc_create_views", Title = "Create Views", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Batch-create FloorPlan, CeilingPlan, Section, Elevation, or 3D views (InfoWrite).")]
     public Task<string> CreateViewsAsync(
-        [Description("List of view creation specs (viewKind='FloorPlan|CeilingPlan|Section|Elevation|3D', name, levelName, sectionStart/End/Depth/MinZ/MaxZ, elevationMarkerPoint/Index, scale, viewTemplateName).")] CreateViewSpec[] views,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
-        [Description("Length unit: mm (default), cm, m, ft, or in.")] string? unitSystem = null,
+        CreateViewSpec[] views,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
+        [Description("Unit (mm/cm/m/ft/in).")] string? unitSystem = null,
         CancellationToken ct = default)
     {
         var list = views ?? [];
         var req = new CreateViewsRequest(list, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
-        return _exec.ExecuteWriteAsync("create_views", CommandNames.CreateViews, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), unitSystem: unitSystem, ct: ct);
+        return _exec.ExecuteWriteAsync("doc_create_views", CommandNames.CreateViews, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), unitSystem: unitSystem, ct: ct);
     }
 
-    [McpServerTool(Name = "configure_view", Title = "Configure View Scale, Style, Template & Visibility", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Configure an existing view's Scale, DetailLevel (Coarse/Medium/Fine), DisplayStyle (Wireframe/HiddenLine/Shaded/ConsistentColors/Realistic), ViewTemplate, CropBox, hidden categories, or reset temporary hide/isolate. InfoWrite tier.")]
+    [McpServerTool(Name = "doc_configure_view", Title = "Configure View", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Set view Scale, DetailLevel, DisplayStyle, ViewTemplate, CropBox, hidden categories (InfoWrite).")]
     public Task<string> ConfigureViewAsync(
-        [Description("Target view name (exact or partial).")] string viewName,
-        [Description("Optional scale denominator (e.g., 50 for 1:50, 100 for 1:100).")] int? scale = null,
-        [Description("Optional DetailLevel: Coarse, Medium, or Fine.")] string? detailLevel = null,
-        [Description("Optional DisplayStyle: Wireframe, HiddenLine, Shaded, ConsistentColors, Realistic, or Textures.")] string? displayStyle = null,
-        [Description("Optional ViewTemplate name to apply.")] string? viewTemplateName = null,
-        [Description("Clear any assigned ViewTemplate (default false).")] bool clearViewTemplate = false,
-        [Description("Optional CropBoxActive flag.")] bool? cropBoxActive = null,
-        [Description("Optional CropBoxVisible flag.")] bool? cropBoxVisible = null,
-        [Description("Optional category names to hide in this view.")] string[]? hideCategories = null,
-        [Description("Optional category names to unhide in this view.")] string[]? unhideCategories = null,
-        [Description("Disable Temporary Hide/Isolate mode if active (default false).")] bool resetTemporaryHideIsolate = false,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
+        string viewName,
+        int? scale = null,
+        [Description("Coarse|Medium|Fine.")] string? detailLevel = null,
+        [Description("Wireframe|HiddenLine|Shaded|ConsistentColors|Realistic|Textures.")] string? displayStyle = null,
+        string? viewTemplateName = null,
+        bool clearViewTemplate = false,
+        bool? cropBoxActive = null,
+        bool? cropBoxVisible = null,
+        string[]? hideCategories = null,
+        string[]? unhideCategories = null,
+        bool resetTemporaryHideIsolate = false,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
         CancellationToken ct = default)
-    {
-        var req = new ConfigureViewRequest(
-            viewName, scale, detailLevel, displayStyle, viewTemplateName, clearViewTemplate,
-            cropBoxActive, cropBoxVisible, hideCategories, unhideCategories, resetTemporaryHideIsolate,
-            dryRun, targetDocument);
-        return _exec.ExecuteWriteAsync("configure_view", CommandNames.ConfigureView, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: 1, ct: ct);
-    }
+        => _exec.ExecuteWriteAsync("doc_configure_view", CommandNames.ConfigureView, WriteTier.InfoWrite, new ConfigureViewRequest(viewName, scale, detailLevel, displayStyle, viewTemplateName, clearViewTemplate, cropBoxActive, cropBoxVisible, hideCategories, unhideCategories, resetTemporaryHideIsolate, dryRun, targetDocument), targetDocument, dryRun, affectedCount: 1, ct: ct);
 
-    [McpServerTool(Name = "create_sheets", Title = "Create Drawing Sheets", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Batch-create ViewSheets with SheetNumber, SheetName, titleblock (auto-prefers HNP_TB_* if omitted), Drawn By, Checked By, Issue Date, VH_Key, and custom string parameters. InfoWrite tier.")]
+    [McpServerTool(Name = "doc_create_sheets", Title = "Create Sheets", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Batch-create ViewSheets with titleblock (auto-prefers HNP_TB_*) and metadata (InfoWrite).")]
     public Task<string> CreateSheetsAsync(
-        [Description("List of sheet specifications (sheetNumber, sheetName, optional titleBlockName, drawnBy, checkedBy, issueDate, vhKey, customParameters).")] CreateSheetSpec[] sheets,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
+        CreateSheetSpec[] sheets,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
         CancellationToken ct = default)
     {
         var list = sheets ?? [];
-        var req = new CreateSheetsRequest(list, dryRun, targetDocument);
-        return _exec.ExecuteWriteAsync("create_sheets", CommandNames.CreateSheets, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), ct: ct);
+        return _exec.ExecuteWriteAsync("doc_create_sheets", CommandNames.CreateSheets, WriteTier.InfoWrite, new CreateSheetsRequest(list, dryRun, targetDocument), targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), ct: ct);
     }
 
-    [McpServerTool(Name = "place_views_on_sheet", Title = "Place Views & Schedules on Sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Place one or more Views (Viewport) or ViewSchedules (ScheduleSheetInstance) onto an existing ViewSheet at explicit sheet mm coordinates or automatic grid layout. InfoWrite tier.")]
+    [McpServerTool(Name = "doc_place_views_on_sheet", Title = "Place Views on Sheet", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Place views/schedules on a sheet at explicit mm positions or auto grid (InfoWrite).")]
     public Task<string> PlaceViewsOnSheetAsync(
-        [Description("Target existing sheet number (e.g., 'A-101').")] string sheetNumber,
-        [Description("Views/schedules to place (viewOrScheduleName, optional sheetPositionMm, isSchedule).")] SheetViewportPlacementSpec[] placements,
-        [Description("Sheet width in mm for auto-layout when sheetPositionMm is omitted (default 420 = A3).")] double sheetWidthMm = 420.0,
-        [Description("Sheet height in mm for auto-layout when sheetPositionMm is omitted (default 297 = A3).")] double sheetHeightMm = 297.0,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
+        string sheetNumber,
+        SheetViewportPlacementSpec[] placements,
+        double sheetWidthMm = 420.0,
+        double sheetHeightMm = 297.0,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
         CancellationToken ct = default)
     {
         var list = placements ?? [];
-        var req = new PlaceViewsOnSheetRequest(sheetNumber, list, sheetWidthMm, sheetHeightMm, dryRun, targetDocument);
-        return _exec.ExecuteWriteAsync("place_views_on_sheet", CommandNames.PlaceViewsOnSheet, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), ct: ct);
+        return _exec.ExecuteWriteAsync("doc_place_views_on_sheet", CommandNames.PlaceViewsOnSheet, WriteTier.InfoWrite, new PlaceViewsOnSheetRequest(sheetNumber, list, sheetWidthMm, sheetHeightMm, dryRun, targetDocument), targetDocument, dryRun, affectedCount: Math.Max(1, list.Length), ct: ct);
     }
 
-    [McpServerTool(Name = "tag_elements", Title = "Tag Elements or Rooms in View", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Batch-create IndependentTags (or RoomTags for Rooms) in a view for explicit elementIds or all untagged visible elements of a category (e.g., 'Doors', 'Windows', 'Rooms', 'Walls', 'PlumbingFixtures'). InfoWrite tier.")]
+    [McpServerTool(Name = "doc_tag_elements", Title = "Tag Elements / Rooms", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Batch-tag elementIds or untagged visible category items/Rooms in a 2D view (InfoWrite).")]
     public Task<string> TagElementsAsync(
-        [Description("Target 2D view name.")] string viewName,
-        [Description("Optional explicit 64-bit ElementIds to tag (overrides category).")] long[]? elementIds = null,
-        [Description("Optional category name when elementIds is omitted (e.g., 'Doors', 'Windows', 'Rooms').")] string? category = null,
-        [Description("Skip elements already tagged in this view (default true).")] bool onlyUntagged = true,
-        [Description("Optional tag Family or Type name (uses default category tag when omitted).")] string? tagTypeName = null,
-        [Description("Attach straight leader line (default false).")] bool addLeader = false,
-        [Description("Tag orientation: Horizontal (default), Vertical, or AnyModelDirection.")] string orientation = "Horizontal",
-        [Description("Tag head X offset from element anchor in unitSystem (default 0).")] double offsetX = 0.0,
-        [Description("Tag head Y offset from element anchor in unitSystem (default 0).")] double offsetY = 0.0,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
-        [Description("Length unit: mm (default), cm, m, ft, or in.")] string? unitSystem = null,
+        string viewName,
+        long[]? elementIds = null,
+        string? category = null,
+        bool onlyUntagged = true,
+        string? tagTypeName = null,
+        bool addLeader = false,
+        [Description("Horizontal|Vertical|AnyModelDirection.")] string orientation = "Horizontal",
+        double offsetX = 0.0,
+        double offsetY = 0.0,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
+        [Description("Unit (mm/cm/m/ft/in).")] string? unitSystem = null,
         CancellationToken ct = default)
     {
-        var req = new TagElementsRequest(
-            viewName, elementIds, category, onlyUntagged, tagTypeName, addLeader, orientation,
-            offsetX, offsetY, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
-        var count = elementIds?.Length ?? 1;
-        return _exec.ExecuteWriteAsync("tag_elements", CommandNames.TagElements, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, count), unitSystem: unitSystem, ct: ct);
+        var req = new TagElementsRequest(viewName, elementIds, category, onlyUntagged, tagTypeName, addLeader, orientation, offsetX, offsetY, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
+        return _exec.ExecuteWriteAsync("doc_tag_elements", CommandNames.TagElements, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, elementIds?.Length ?? 1), unitSystem: unitSystem, ct: ct);
     }
 
-    [McpServerTool(Name = "add_dimensions", Title = "Add Linear Dimensions (Grid Chains / Elements)", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Create linear dimensions in a 2D view: auto-dimension X/Y/Both grid chains (mode='Grids') or explicit parallel elements/walls/grids (mode='Elements'). InfoWrite tier.")]
+    [McpServerTool(Name = "doc_add_dimensions", Title = "Add Linear Dimensions", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Auto-dimension X/Y/Both grid chains or parallel elements in a 2D view (InfoWrite).")]
     public Task<string> AddDimensionsAsync(
-        [Description("Target 2D view name.")] string viewName,
-        [Description("Dimension mode: 'Grids' (default) or 'Elements'.")] string mode = "Grids",
-        [Description("For Grids mode: 'X' (vertical grids along X), 'Y' (horizontal grids along Y), or 'Both'.")] string gridAxis = "X",
-        [Description("For Elements mode: >= 2 parallel element IDs (walls or grids).")] long[]? elementIds = null,
-        [Description("Optional explicit dimension line start (2D).")] Point2D? dimensionLineStart = null,
-        [Description("Optional explicit dimension line end (2D).")] Point2D? dimensionLineEnd = null,
-        [Description("Offset distance outside grid extents for auto grid-chain placement in unitSystem (default 1200).")] double lineOffset = 1200.0,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
-        [Description("Length unit: mm (default), cm, m, ft, or in.")] string? unitSystem = null,
+        string viewName,
+        [Description("Grids|Elements.")] string mode = "Grids",
+        [Description("X|Y|Both.")] string gridAxis = "X",
+        long[]? elementIds = null,
+        Point2D? dimensionLineStart = null,
+        Point2D? dimensionLineEnd = null,
+        double lineOffset = 1200.0,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
+        [Description("Unit (mm/cm/m/ft/in).")] string? unitSystem = null,
         CancellationToken ct = default)
-    {
-        var req = new AddDimensionsRequest(
-            viewName, mode, gridAxis, elementIds, dimensionLineStart, dimensionLineEnd,
-            lineOffset, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
-        return _exec.ExecuteWriteAsync("add_dimensions", CommandNames.AddDimensions, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: 1, unitSystem: unitSystem, ct: ct);
-    }
+        => _exec.ExecuteWriteAsync("doc_add_dimensions", CommandNames.AddDimensions, WriteTier.InfoWrite, new AddDimensionsRequest(viewName, mode, gridAxis, elementIds, dimensionLineStart, dimensionLineEnd, lineOffset, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem), targetDocument, dryRun, affectedCount: 1, unitSystem: unitSystem, ct: ct);
 
-    [McpServerTool(Name = "add_annotations", Title = "Add Text Notes & Detail Lines", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
-    [Description("Add TextNotes (with optional straight leaders) and DetailLines in a 2D view. InfoWrite tier.")]
+    [McpServerTool(Name = "doc_add_annotations", Title = "Add Text & Detail Lines", ReadOnly = false, Destructive = false, Idempotent = false, OpenWorld = false)]
+    [Description("Add TextNotes (+ optional leaders) and DetailLines in a 2D view (InfoWrite).")]
     public Task<string> AddAnnotationsAsync(
-        [Description("Target 2D view name.")] string viewName,
-        [Description("Optional text notes (point, text, optional textNoteTypeName, widthMm, leaderEndPoint).")] TextNoteSpec[]? textNotes = null,
-        [Description("Optional 2D detail lines (start, end, optional lineStyleName).")] DetailLineSpec[]? detailLines = null,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
-        [Description("Length unit: mm (default), cm, m, ft, or in.")] string? unitSystem = null,
+        string viewName,
+        TextNoteSpec[]? textNotes = null,
+        DetailLineSpec[]? detailLines = null,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
+        [Description("Unit (mm/cm/m/ft/in).")] string? unitSystem = null,
         CancellationToken ct = default)
     {
         var req = new AddAnnotationsRequest(viewName, textNotes, detailLines, dryRun, targetDocument, unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
         var total = (textNotes?.Length ?? 0) + (detailLines?.Length ?? 0);
-        return _exec.ExecuteWriteAsync("add_annotations", CommandNames.AddAnnotations, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, total), unitSystem: unitSystem, ct: ct);
+        return _exec.ExecuteWriteAsync("doc_add_annotations", CommandNames.AddAnnotations, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, total), unitSystem: unitSystem, ct: ct);
     }
 
-    [McpServerTool(Name = "set_view_overrides", Title = "Apply Graphic Color Overrides in View", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
-    [Description("Non-destructively apply (or clear) per-element OverrideGraphicSettings (surface/cut solid fill hex color, projection line hex color, transparency, halftone) in a view — ideal for highlighting QA findings or design zones without changing 3D geometry. InfoWrite tier.")]
+    [McpServerTool(Name = "doc_view_overrides", Title = "Set Graphic Overrides", ReadOnly = false, Destructive = false, Idempotent = true, OpenWorld = false)]
+    [Description("Apply or clear RGB solid fill, line color, transparency, halftone overrides in a view (InfoWrite).")]
     public Task<string> SetViewOverridesAsync(
-        [Description("Target view name.")] string viewName,
-        [Description("Override groups (elementIds, surfaceFillHex '#RRGGBB', cutFillHex, projectionLineHex, surfaceTransparency 0-100, halftone, clearOverrides).")] ElementGraphicOverrideSpec[] overrides,
-        [Description("Preview and roll back.")] bool dryRun = false,
-        [Description("Optional target document title.")] string? targetDocument = null,
+        string viewName,
+        ElementGraphicOverrideSpec[] overrides,
+        [Description("Dry-run preview.")] bool dryRun = false,
+        [Description("Target doc.")] string? targetDocument = null,
         CancellationToken ct = default)
     {
         var list = overrides ?? [];
-        var req = new SetViewOverridesRequest(viewName, list, dryRun, targetDocument);
         var elemCount = list.Sum(o => o.ElementIds?.Count ?? 0);
-        return _exec.ExecuteWriteAsync("set_view_overrides", CommandNames.SetViewOverrides, WriteTier.InfoWrite, req, targetDocument, dryRun, affectedCount: Math.Max(1, elemCount), ct: ct);
+        return _exec.ExecuteWriteAsync("doc_view_overrides", CommandNames.SetViewOverrides, WriteTier.InfoWrite, new SetViewOverridesRequest(viewName, list, dryRun, targetDocument), targetDocument, dryRun, affectedCount: Math.Max(1, elemCount), ct: ct);
     }
 
-    // =====================================================================
-    // Phase 5C: Optional Unsafe C# Script Escape Hatch (Out-of-process Roslyn)
-    // Disabled by default! Requires VIBE_REVIT_ALLOW_SCRIPT=1 AND Ribbon 'Script: ON'
-    // AND FullWrite AND non-protected doc (or Protected Override).
-    // =====================================================================
-
-    [McpServerTool(Name = "run_revit_script", Title = "Run Custom C# Revit Script (Unsafe Escape Hatch)", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
-    [Description("OPTIONAL UNSAFE ESCAPE HATCH (disabled by default): Compiles a C# snippet out-of-process with Roslyn against the running Revit's API and executes Run(UIApplication uiApp, Document doc, Action<string> log, CancellationToken ct) inside a collectible AssemblyLoadContext. Requires VIBE_REVIT_ALLOW_SCRIPT=1, Revit ribbon 'Script: ON', FullWrite mode, and non-protected document. Defaults to dryRun=true.")]
+    [McpServerTool(Name = "dev_run_script", Title = "Run C# Revit Script (Unsafe)", ReadOnly = false, Destructive = true, Idempotent = false, OpenWorld = false)]
+    [Description("UNSAFE ESCAPE HATCH (opt-in): compiles C# out-of-process with Roslyn and runs in collectible ALC (requires VIBE_REVIT_ALLOW_SCRIPT=1, ribbon Script ON, FullWrite; default dryRun=true).")]
     public async Task<string> RunRevitScriptAsync(
-        [Description("C# method body having access to (UIApplication uiApp, Document doc, Action<string> log, CancellationToken ct); may return any JSON-serializable object.")] string code,
-        [Description("Wrap execution in a Revit TransactionGroup (default true; required for dryRun=true rollback).")] bool wrapInTransaction = true,
-        [Description("Preview and roll back changes after running script (default true for safety!).")] bool dryRun = true,
-        [Description("Optional target open document title.")] string? targetDocument = null,
-        [Description("Length unit: mm (default), cm, m, ft, or in.")] string? unitSystem = null,
+        [Description("C# body with (uiApp, doc, log, ct).")] string code,
+        bool wrapInTransaction = true,
+        [Description("Dry-run preview (default true).")] bool dryRun = true,
+        [Description("Target doc.")] string? targetDocument = null,
+        [Description("Unit (mm/cm/m/ft/in).")] string? unitSystem = null,
         CancellationToken ct = default)
     {
         var sw = Stopwatch.StartNew();
 
-        // 1. Run server-side safety pre-check BEFORE even invoking Roslyn!
         var liveSession = _exec.Bridge.GetActiveSession();
         var preErr = _exec.Safety.PreCheck(
-            "run_revit_script",
+            "dev_run_script",
             WriteTier.UnsafeScript,
             targetDocument,
             liveSession,
@@ -199,11 +170,10 @@ public sealed class DocumentationAndScriptTools
 
         if (preErr is not null)
         {
-            _exec.Safety.LogOperation("run_revit_script", WriteTier.UnsafeScript, dryRun, targetDocument ?? liveSession?.ActiveDocumentTitle, null, false, preErr, new { codeLength = code?.Length ?? 0 }, sw.ElapsedMilliseconds);
+            _exec.Safety.LogOperation("dev_run_script", WriteTier.UnsafeScript, dryRun, targetDocument ?? liveSession?.ActiveDocumentTitle, null, false, preErr, new { codeLength = code?.Length ?? 0 }, sw.ElapsedMilliseconds);
             return JsonSerializer.Serialize(new ToolEnvelope<object>(false, Error: preErr, ElapsedMs: sw.ElapsedMilliseconds), VibeJson.Options);
         }
 
-        // 2. Reject forbidden zero-shift-violating patterns (e.g., .Flip())
         var forbidden = Phase5Helpers.CheckForbiddenScriptPatterns(code);
         if (forbidden is not null)
         {
@@ -211,7 +181,6 @@ public sealed class DocumentationAndScriptTools
             return JsonSerializer.Serialize(new ToolEnvelope<object>(false, Error: err, ElapsedMs: sw.ElapsedMilliseconds), VibeJson.Options);
         }
 
-        // 3. Compile C# out-of-process with Roslyn against the running Revit's exact RevitAPI.dll + .NET BCL
         if (liveSession is null || string.IsNullOrWhiteSpace(liveSession.RevitApiDllPath))
         {
             var err = new StructuredError(
@@ -238,7 +207,6 @@ public sealed class DocumentationAndScriptTools
             return JsonSerializer.Serialize(new ToolEnvelope<object>(false, Error: err, ElapsedMs: sw.ElapsedMilliseconds), VibeJson.Options);
         }
 
-        // 4. Send compiled assembly payload over Named Pipe to Revit add-in
         var req = new RunRevitScriptRequest(
             code,
             Convert.ToBase64String(compiled.AssemblyBytes),
@@ -249,7 +217,7 @@ public sealed class DocumentationAndScriptTools
             unitSystem ?? _exec.Safety.Config.DefaultUnitSystem);
 
         return await _exec.ExecuteWriteAsync(
-            "run_revit_script",
+            "dev_run_script",
             CommandNames.RunRevitScript,
             WriteTier.UnsafeScript,
             req,

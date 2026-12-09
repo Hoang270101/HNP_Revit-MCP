@@ -1,6 +1,6 @@
-# VibeRevit MCP v2 — Tool, Resource & Prompt Reference (Phases 0–5 Complete)
+# VibeRevit MCP v2.6 — Prefixed Tool Groups, Resources & Guides
 
-All 104 tools return a consistent JSON `ToolEnvelope`:
+All **103** MCP tools (102 safe + 1 opt-in `dev_run_script`) use short group prefixes (`core_`, `read_`, `info_`, `exp_`, `qa_`, `doc_`, `mod_`, `mep_`, `fam_`, `dev_`) and return a consistent JSON `ToolEnvelope`:
 
 ```json
 {
@@ -19,188 +19,208 @@ On failure, `ok` is `false` and `error` contains `{ code, message, cause, sugges
 
 ---
 
-## Phase 0 — Session, Spike & Safety (6 tools)
+## Modular 1-Click Server Groups & Token Footprint
 
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `ping` | `Read` | `Application.VersionName/Number/Build`, `Documents`, `UIDocument.ActiveView` | Verifies named-pipe connection, .NET runtime, active doc, and safety mode. |
-| `get_session_info` | `Read` | `Application.Documents`, `ElementId.Value` | Reports server vs Revit ribbon access modes, effective mode, protected-doc flags, open docs, and PIDs. |
-| `revit_select_session` | `Read` | *(Server-side session selector)* | Targets a specific running Revit PID when multiple Revit windows are open. |
-| `get_project_info` | `Read` | `Document.ProjectInformation`, `BasePoint.GetProjectBasePoint/GetSurveyPoint`, `UnitUtils.ConvertFromInternalUnits` | Project metadata, base/survey points, units, protection flag, link count, sorted levels. |
-| `create_wall` | `GeometryNew` | `Wall.Create`, `Line.CreateBound`, `UnitUtils.ConvertToInternalUnits`, `BuiltInParameter.WALL_KEY_REF_PARAM`, `TransactionGroup`, `IFailuresPreprocessor` | Creates a straight wall (`dryRun`, `useFflBase`). **Hard-blocked on protected models (`Home_ARC/STR/MEP`).** |
-| `undo_last_mcp_group` | `InfoWrite` | `RevitCommandId.LookupPostableCommandId(PostableCommand.Undo)`, `UIApplication.PostCommand` | Posts Revit's native Undo for the most recent committed `MCP: <op>` undo group. |
+| MCP Server Entry | CLI `--groups` | Prefix(es) | Tools | Schema (~Tokens) | Default | Guide Resource / Skill |
+|---|---|---|---:|---:|---|---|
+| **`revit-core`** | `core,read,exp` | `core_`, `read_`, `exp_` | 28 | ~4,156 | **ON** | `vibe://guide/{core,read,exp}` |
+| **`revit-info`** | `info` | `info_` | 8 | ~1,842 | **ON** | `vibe://guide/info` / `revit-info-bim` |
+| **`revit-qa`** | `qa` | `qa_` | 14 | ~2,535 | **ON** | `vibe://guide/qa` / `revit-qa` |
+| **`revit-docs`** | `doc` | `doc_` | 8 | ~2,525 | OFF | `vibe://guide/doc` / `revit-docs` |
+| **`revit-mep`** | `mep` | `mep_` | 6 | ~1,735 | OFF | `vibe://guide/mep` / `revit-mep` |
+| **`revit-family`** | `fam` | `fam_` | 13 | ~3,790 | OFF | `vibe://guide/fam` / `revit-family` |
+| **`revit-model`** | `mod` | `mod_` | 25 | ~6,922 | OFF | `vibe://guide/mod` / `revit-modeling` |
+| *(`dev`, opt-in)* | `dev` *(requires `VIBE_REVIT_ALLOW_SCRIPT=1`)* | `dev_` | 1 | — | Hidden | `vibe://guide/dev` |
 
----
-
-## Phase 1A — Query & Discovery (14 tools)
-
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `query_elements` | `Read` | `FilteredElementCollector`, `RevitLinkInstance.GetLinkDocument`, `GetTotalTransform`, `Document.GetRoomAtPoint`, `FamilyInstance.Room` | Filter by category, family, type, level, room, `VH_Key`, or parameter; optional linked models; paged (`ids`/`summary`/`full`). |
-| `get_element` | `Read` | `Document.GetElement`, `Element.Parameters`, `Element.get_BoundingBox` | Full single-element inspection by `elementId`, `uniqueId`, or `vhKey` (also inside named links). |
-| `list_levels` | `Read` | `FilteredElementCollector(Level)`, `Level.Elevation` | All levels sorted by elevation + House Plan 5 `SSL/FFL/h_fin` annotations. |
-| `list_grids` | `Read` | `FilteredElementCollector(Grid)`, `Grid.Curve` | All grids with start/end points, length, and orientation (`vertical_X`/`horizontal_Y`/`angled`/`curved`). |
-| `list_views` | `Read` | `FilteredElementCollector(View)`, `ViewSheet.GetAllPlacedViews` | Paged view list with type, scale, level, template, and placed sheet number. |
-| `list_sheets` | `Read` | `FilteredElementCollector(ViewSheet)`, `OST_TitleBlocks` | Paged sheet list with sheet number, title, titleblock, and placed view names. |
-| `list_links` | `Read` | `RevitLinkInstance`, `RevitLinkType.GetLinkedFileStatus`, `GetTotalTransform` | Loaded status, path, element count, origin offset, and rotation of linked models. |
-| `list_families_types` | `Read` | `WhereElementIsElementType`, `ElementType.FamilyName` | Loaded families/types with placed instance counts, unused filter, and `HNP_<ABBR>_<Name>` compliance flag. |
-| `get_selection` | `Read` | `UIDocument.Selection.GetElementIds` | Returns elements currently selected in Revit. |
-| `set_selection` | `Read` | `UIDocument.Selection.SetElementIds`, `UIDocument.ShowElements` | Highlights specific 64-bit ElementIds in Revit (optional zoom to fit). |
-| `get_model_summary` | `Read` | `FilteredElementCollector`, `Document.GetWarnings`, `Room` | Compact counts by category, levels, grids, rooms, views, sheets, schedules, links, warnings. |
-| `get_phases` | `Read` | `Document.Phases` | Lists construction phases in chronological order. |
-| `get_worksets` | `Read` | `Document.IsWorkshared`, `FilteredWorksetCollector`, `WorksetTable` | Lists user worksets (or reports `isWorkshared: false`). |
-| `get_project_parameters` | `Read` | `Document.ParameterBindings`, `SharedParameterElement`, `LabelUtils.GetLabelForSpec/Group` | Lists all project & shared parameter bindings, GUIDs, Instance/Type kind, and bound categories. |
+- **Default ON total (`revit-core` + `revit-info` + `revit-qa`):** 50 tools ≈ **~8,533 tokens** (down **76.5%** from v2.5's 36,326 tokens).
+- **Dynamic single-server mode (`--groups minimal --dynamic`):** boots with **29 tools** (`core_`, `read_`, `exp_` + `core_use_groups`) ≈ **~4,458 tokens** (down **87.7%**) and loads/unloads specialist groups at runtime via `core_use_groups`, emitting `notifications/tools/list_changed` and returning the group's workflow guide inline.
 
 ---
 
-## Phase 1B — Parameters, Materials & Finishes (`Read` + `InfoWrite`, 7 tools)
+## `core_` — Session, Safety & Dynamic Loader (5 tools + optional `core_use_groups`)
 
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `get_parameters` | `Read` | `Element.Parameters`, `Parameter.GetUnitTypeId`, `UnitUtils.ConvertFromInternalUnits` | Reads instance (+ optional type) parameters for one or more elements. |
-| `set_parameters` | `InfoWrite` | `Element.LookupParameter`, `Parameter.Set`, `UnitUtils.ConvertToInternalUnits` | Batch-sets parameters by `elementId`/`uniqueId`/`vhKey` (`dryRun`, bulk >20 `confirmToken`). Permitted on production models in `InfoWrite`. |
-| `ensure_shared_parameters` | `InfoWrite` | `Application.OpenSharedParameterFile`, `BindingMap.Insert/ReInsert`, `GroupTypeId.IdentityData` | Loads `config/shared_parameters.txt` (preserving `VH_*` GUIDs) and binds missing categories. |
-| `apply_parameter_table` | `InfoWrite` | `FilteredElementCollector`, `Parameter.Set` | Bulk-applies tabular rows keyed by `vhKey`/`mark`/`roomNumber`/`elementId`/`uniqueId` (Revit side of Excel sync). |
-| `list_materials` | `Read` | `Material`, `PropertySetElement.GetThermalAsset`, `AppearanceAssetElement` | Lists materials with class, HEX/RGB color, transparency, cost, `VH_MatId`, and thermal properties. |
-| `upsert_materials` | `InfoWrite` | `Material.Create`, `Material.Color`, `BuiltInParameter.ALL_MODEL_*` | Creates or updates materials (e.g., `MAT-01..MAT-14`) inside `"MCP: upsert_materials"`. |
-| `apply_finishes` | `InfoWrite` | `Room`, `BuiltInParameter.ROOM_FINISH_*`, `VH_Finish*`, `VH_TargetArea` | Sets Room finish metadata + `VH_*` finish parameters matched by ID, Room Number, or `VH_RoomId`. |
-
----
-
-## Phase 1C — Quantities, Schedules & Exports (9 tools)
-
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `quantity_takeoff` | `Read` | `FilteredElementCollector`, `CURVE_ELEM_LENGTH`, `HOST_AREA_COMPUTED`, `HOST_VOLUME_COMPUTED`, `Room.Area/Volume` | Aggregates count, length, area (`m²`), volume (`m³`) by category/family/type/level (+ optional linked models). |
-| `list_schedules` | `Read` | `FilteredElementCollector(ViewSchedule)`, `TableSectionData` | Lists schedules with category, field count, and data row count. |
-| `read_schedule` | `Read` | `TableView.GetCellText(SectionType.Body, r, c)` | Reads schedule headers and paginated rows. |
-| `create_schedule` | `InfoWrite` | `ViewSchedule.CreateSchedule`, `ScheduleDefinition.GetSchedulableFields/AddField` | Creates a single- or multi-category schedule with requested fields (`dryRun`). |
-| `export_schedule_csv` | `Read` | `TableView.GetCellText` | Writes clean UTF-8 RFC-4180 CSV to disk without modifying the `.rvt`. |
-| `capture_view_image` | `Read` | `Document.ExportImage(ImageExportOptions)` | Exports a view/sheet PNG (`pixelSize`, `dpi`) so the AI can visually inspect its work. |
-| `export_pdf` | `Read` | `Document.Export(folder, viewIds, PDFExportOptions)` | Exports views/sheets to combined or separate PDFs. |
-| `export_dwg` | `Read` | `Document.Export(folder, prefix, viewIds, DWGExportOptions)` | Exports views/sheets to mm DWG files. |
-| `export_ifc` | `Read` | `Document.Export(folder, name, IFCExportOptions)` inside a rolled-back `Transaction` | Exports IFC (`IFC4RV`/`IFC2x3CV2`/`IFC4x3`) without dirtying the `.rvt`. |
+| Tool | Write Tier | Description |
+|---|---|---|
+| `core_ping` | `Read` | Verify named-pipe connection, Revit version, runtime, active doc, and safety mode. |
+| `core_session_info` | `Read` | Report server vs Revit ribbon modes, effective mode, protected-doc flags, open docs, and PIDs. |
+| `core_select_session` | `Read` | Target a specific running Revit PID when multiple Revit windows are open. |
+| `core_project_info` | `Read` | Project metadata, Project Base / Survey points, units, protection flag, link count, sorted levels. |
+| `core_undo` | `InfoWrite` | Post Revit's native Undo for the most recent committed `MCP: <op>` undo group. |
+| `core_use_groups` | `Read` | *(Only with `--dynamic`)* Enable/disable tool groups or presets at runtime (`tools/list_changed`) and return guides inline. |
 
 ---
 
-## Phase 2 — Model Checking & QA Engine (14 tools)
+## `read_` — Read-Only Queries, Parameters, Materials, Schedules & Takeoff (18 tools)
 
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `check_warnings` | `Read` | `Document.GetWarnings`, `FailureMessage.GetFailingElements` | Groups all Revit warnings with counts, severity, failing ElementIds, and fixes. |
-| `check_rooms` | `Read` | `Room`, `SpatialElement.GetBoundarySegments`, `VH_TargetArea` | Flags unplaced, unenclosed, redundant, tiny, and out-of-tolerance rooms. |
-| `check_duplicates` | `Read` | `LocationPoint`, `LocationCurve`, `Element.get_BoundingBox` | Finds identical same-type overlapping elements within tolerance (order-independent curves). |
-| `check_clashes` | `Read` | `RevitLinkInstance.GetLinkDocument`, `SolidUtils.CreateTransformed`, `BooleanOperationsUtils.ExecuteBooleanOperation`, `JoinGeometryUtils.AreElementsJoined` | Two-stage AABB + Solid boolean intersection clash check across host + loaded links (cm³ overlap volume). |
-| `check_unjoined` | `Read` | `JoinGeometryUtils.AreElementsJoined` | Finds overlapping Wall–Floor and Wall–Wall pairs missing geometry joins. |
-| `check_naming` | `Read` | `ElementType.FamilyName/Name` | Validates placed (and optional unused) types against `HNP_<ABBR>_<Name>` or custom regex. |
-| `check_required_params` | `Read` | `Element.LookupParameter` | Scans categories for missing/empty required parameters (default `VH_Key`, `Mark`). |
-| `check_unused_types` | `Read` | `WhereElementIsElementType`, `FamilySymbol` | Lists zero-instance types, marking loadable `FamilySymbol`s as safely auto-purgeable. |
-| `check_door_window_schedule` | `Read` | `DOOR_WIDTH/HEIGHT`, `WINDOW_WIDTH/HEIGHT`, `ALL_MODEL_MARK`, `VH_Tag` | Checks missing/duplicate Marks, Mark vs `VH_Tag`, type-name `WxH` vs actual size, and optional BOQ marks. |
-| `check_ceiling_heights` | `Read` | `CEILING_HEIGHTABOVELEVEL_PARAM`, House Plan 5 `h_fin` | Checks FFL clear heights (`SSL - h_fin`) against wet (`2400 mm`) and ceiling-fan (`2550 mm`) minimums. |
-| `check_mep_connectors` | `Read` | `MEPCurve.ConnectorManager`, `MEPModel.ConnectorManager`, `Connector.IsConnected` | Reports unconnected physical Piping/HVAC/Electrical connectors with 3D coordinates. |
-| `check_pipe_slope` | `Read` | `Pipe`, `BuiltInParameter.RBS_PIPE_SLOPE` | Checks horizontal pipe slopes against min/max % (default `1.0%–5.0%`, `TCVN 4474`). |
-| `run_rule_pack` | `Read` | All QA snapshot extractors + `QaRuleEngine` (`VibeRevit.Logic`) | Runs House Plan 5 `R0..R10` + custom thresholds, prioritizes `Critical -> Major -> Minor`, and saves `.md` + `.json` reports. |
-| `auto_fix` | `InfoWrite` / `GeometryModify` | `Document.Delete`, `Parameter.Set`, `JoinGeometryUtils.JoinGeometry` | Safe dry-run-first fixes (`delete_unplaced_rooms`, `purge_unused_loadable_types`, `populate_missing_vh_keys` [`InfoWrite`]; `join_unjoined_walls_floors` [`GeometryModify` — hard-blocked on protected models]). |
-
----
-
-## Phase 3 — Core Modelling, Safe Edits & Batch (26 tools)
-
-> All `GeometryNew` and `GeometryModify` tools are **hard-blocked in code** on protected production models (`Home_ARC.rvt`, `Home_STR.rvt`, `Home_MEP.rvt`) in both server and add-in. `fix_wall_finish_side` is classified `InfoWrite` because it performs zero-shift (`0.0000 mm`) type/material swaps without ever flipping geometry.
-
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `create_levels` | `GeometryNew` | `Level.Create`, `ViewPlan.Create` | Create/update levels at elevations (with optional floor plans & `VH_Key`). |
-| `create_grids` | `GeometryNew` | `Grid.Create(Line/Arc)` | Create straight or curved structural/architectural grids. |
-| `create_walls` | `GeometryNew` | `Wall.Create`, `WALL_HEIGHT_TYPE`, `WALL_KEY_REF_PARAM` | Batch/polyline walls (open or closed), top level, `useFflBase`, location line, `VH_Key`. |
-| `create_floors` | `GeometryNew` | `Floor.Create` (outer + opening loops, optional slope arrow) | Create architectural finish floors (`+h_fin`) or structural slabs with openings. |
-| `create_ceilings` | `GeometryNew` | `Ceiling.Create`, `CEILING_HEIGHTABOVELEVEL_PARAM` | Create ceilings with cutout loops and FFL clear height (`useFflBase=true`). |
-| `create_roof` | `GeometryNew` | `Document.Create.NewFootPrintRoof`, `FootPrintRoof.set_DefinesSlope/SlopeAngle` | Create flat or sloped footprint roofs (uniform or per-edge slopes). |
-| `create_stair` | `GeometryNew` | `StairsEditScope`, `StairsRun.CreateStraightRun`, `StairsLanding.CreateAutomaticLanding` | Create straight or multi-run (L/U) stairs with auto landings & FFL offsets. |
-| `create_railing` | `GeometryNew` | `Railing.Create(CurveLoop / stairsId)` | Create freestanding polyline railings or auto-hosted stair railings. |
-| `create_opening` | `GeometryNew` | `Document.Create.NewOpening` (shaft, host floor/roof, rectangular wall) | Create shaft openings (e.g., Shaft `S1`), floor/roof cutouts, or wall openings. |
-| `create_columns` | `GeometryNew` | `Document.Create.NewFamilyInstance(..., StructuralType.Column)` | Batch-place structural/architectural columns between base/top levels. |
-| `create_beams` | `GeometryNew` | `Document.Create.NewFamilyInstance(Line, ..., StructuralType.Beam)` | Batch-place structural framing beams along start -> end lines. |
-| `create_foundations` | `GeometryNew` | `Document.Create.NewFamilyInstance(..., StructuralType.Footing)` | Batch-place isolated footings at XY coordinates on a level. |
-| `create_toposolid` | `GeometryNew` | `Toposolid.Create` | Create Revit 2024+ `Toposolid` from boundary + optional 3D elevation points. |
-| `create_property_line` | `GeometryNew` | `#if REVIT2027_OR_GREATER PropertyLine.Create` / Model Lines fallback | Native `PropertyLine` on Revit 2027+; closed boundary Model Lines fallback on 2025/2026. |
-| `create_rooms` | `GeometryNew` | `Document.Create.NewRoom(Level, UV)` | Batch-place rooms with Number, Name, `VH_RoomId`, `VH_Key`, `VH_TargetArea`. |
-| `place_family_instance` | `GeometryNew` | `Document.Create.NewFamilyInstance` (hosted or level-based) | Place doors/windows (wall-hosted) or furniture/fixtures/casework with FFL offset & rotation. |
-| `move_elements` | `GeometryModify` | `ElementTransformUtils.MoveElements` | Translate elements by `(dx, dy, dz)` (bulk >20 `confirmToken`). |
-| `copy_elements` | `GeometryNew` | `ElementTransformUtils.CopyElements` | Copy elements by `(dx, dy, dz)`, returning new 64-bit `ElementRef`s. |
-| `rotate_elements` | `GeometryModify` | `ElementTransformUtils.RotateElements` | Rotate elements around vertical Z axis through `center (x, y)`. |
-| `mirror_elements` | `GeometryNew` / `Modify` | `ElementTransformUtils.MirrorElements` | Mirror elements across 2D axis line (`copy=true|false`). |
-| `array_elements` | `GeometryNew` | `LinearArray/RadialArray.ArrayElementsWithoutAssociation` | Create unassociated linear or radial element arrays. |
-| `delete_elements` | `GeometryModify` | `Document.Delete` | Destructive delete (`dryRun=true` default, bulk `confirmToken`, reports cascaded IDs). |
-| `join_unjoin_elements` | `GeometryModify` | `JoinGeometryUtils.JoinGeometry/UnjoinGeometry/SwitchJoinOrder` | Join, unjoin, or switch join order for element pairs. |
-| `change_type` | `GeometryModify` | `Element.ChangeTypeId` | Swap compatible `ElementType` on elements. |
-| `fix_wall_finish_side` | `InfoWrite` | `WallType.Duplicate`, `CompoundStructure.SetLayers`, `Wall.ChangeTypeId`, `HostObject.FindInserts` | **Zero-shift replacement for `Wall.Flip()`** (`dryRun=true` default): swaps to identical-thickness `_Rev` type (safe on Pinned walls) and aborts/rolls back unless `MaxWallShift <= 0.0001 mm` & `MaxInsertShift <= 0.0001 mm`. |
-| `batch_execute` | *(highest step tier)* | Nested `TransactionGroup("MCP: batch_execute")` | Executes multiple commands atomically in one undo group with full rollback on error or `dryRun=true`. |
+| Tool | Write Tier | Description |
+|---|---|---|
+| `read_elements` | `Read` | Filter elements by category, family, type, level, room, `VH_Key`, or parameter; optional links; `detail=ids\|summary\|full`. |
+| `read_element` | `Read` | Full single-element inspection by `elementId`, `uniqueId`, or `vhKey` (host or named link). |
+| `read_levels` | `Read` | Sorted levels with elevations + House Plan 5 `SSL/FFL/h_fin` annotations. |
+| `read_grids` | `Read` | Grids with start/end points, length, and orientation. |
+| `read_views` | `Read` | Paged views with type, scale, level, template, and placed sheet number. |
+| `read_sheets` | `Read` | Paged sheets with number, title, titleblock, and placed view names. |
+| `read_links` | `Read` | Loaded status, path, element count, origin offset, and rotation of linked models. |
+| `read_families_types` | `Read` | Loaded families/types with instance counts, unused filter, and `HNP_<ABBR>_<Name>` compliance. |
+| `read_selection` | `Read` | Elements currently selected in the Revit viewport. |
+| `read_model_summary` | `Read` | Compact counts by category, levels, grids, rooms, views, sheets, schedules, links, warnings. |
+| `read_phases` | `Read` | Chronological construction phases. |
+| `read_worksets` | `Read` | User worksets (or `isWorkshared: false`). |
+| `read_project_parameters` | `Read` | Project & shared parameter bindings, GUIDs, Instance/Type kind, and bound categories. |
+| `read_parameters` | `Read` | Batch-read instance (+ optional type) parameters for one or more elements. |
+| `read_materials` | `Read` | Materials with class, HEX/RGB color, transparency, cost, `VH_MatId`, and thermal properties. |
+| `read_takeoff` | `Read` | Quantity takeoff (count, length, area `m²`, volume `m³`) grouped by category/family/type/level (+ optional links). |
+| `read_schedules` | `Read` | List schedules with category, field count, and row count. |
+| `read_schedule` | `Read` | Read schedule headers and paginated body rows. |
 
 ---
 
-## Phase 4 — Family Creation (Family Editor) & Family Audit (13 tools)
+## `exp_` — Non-Destructive Exports & Visual Capture (5 tools)
 
-> Family Editor authoring tools (`family_add_*`, `family_create_form`, `family_set_*`, `family_flex_test`) operate on open `.rfa` family documents and return `NOT_FAMILY_DOCUMENT` with actionable guidance if called on a `.rvt` project. `family_load_into_project` enforces the hard `DocumentGuard` on `targetProjectDocument`, blocking protected production models (`Home_ARC/STR/MEP`) unless explicitly overridden.
-
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `family_list_templates` | `Read` | Filesystem discovery (`RVT <ver>\Family Templates`) | Lists installed `.rft` family templates, prioritizing English Metric. |
-| `family_new_from_template` | `GeometryNew` | `Application.NewFamilyDocument`, `Document.SaveAs`, `UIApplication.OpenAndActivateDocument` | Creates a new `.rfa` from a template name/path; optionally saves and opens visibly in Revit UI. |
-| `family_add_reference_planes` | `GeometryNew` | `FamilyCreate.NewReferencePlane`, `ELEM_REFERENCE_NAME`, `DATUM_PLANE_DEFINES_ORIGIN` | Creates named `ReferencePlane`s with `IsReference` role (`StrongReference`, `Left`, `Right`, etc.) and origin flag. |
-| `family_add_parameters` | `InfoWrite` | `FamilyManager.AddParameter(ForgeTypeId/ExternalDefinition)`, `SetFormula`, `SetDescription` | Adds type/instance family or shared parameters (2025+ `SpecTypeId`/`GroupTypeId`), initial values, and two-pass formulas. |
-| `family_create_form` | `GeometryNew` | `FamilyCreate.NewExtrusion/NewBlend/NewSweep/NewRevolution`, `Document.CombineElements`, `FAMILY_ALLOW_CUT_WITH_VOIDS` | Creates solid or void parametric forms on named ref planes or XY/XZ/YZ work planes, with optional void cuts, subcategory & material association. |
-| `family_add_dimension` | `GeometryNew` | `FamilyCreate.NewLinearDimension`, `Dimension.IsLocked`, `FamilyLabel`, `AreSegmentsEqual` | Dimensions parallel `ReferencePlane`s or `FormFace`s, with optional lock, `EQ` symmetry (3 refs), or `FamilyParameter` label. |
-| `family_add_alignment` | `GeometryNew` | `FamilyCreate.NewAlignment`, `PlanarFace.Reference`, `Dimension.IsLocked` | Aligns and locks form faces (`+X/-X/+Y/-Y/+Z/-Z`) to named `ReferencePlane`s so forms flex cleanly. |
-| `family_set_types` | `InfoWrite` | `FamilyManager.NewType`, `CurrentType`, `FamilyManager.Set` | Creates/updates `FamilyType`s and sets unit-converted parameter values (Length/Area/Volume/Angle/YesNo/Material). |
-| `family_set_appearance` | `InfoWrite` | `Categories.NewSubcategory`, `GenericForm.Subcategory`, `GetVisibility/SetVisibility`, `AssociateElementParameterToFamilyParameter` | Assigns subcategories, associates Material parameters, and configures Coarse/Medium/Fine & view visibility. |
-| `family_add_mep_connector` | `GeometryNew` | `ConnectorElement.CreatePipe/Duct/Electrical/Conduit/CableTrayConnector` | Places MEP connectors on host form planar faces with system type, sizing, flow direction, and optional parameter associations. |
-| `family_flex_test` | `Read` | Rolled-back `TransactionGroup`, `FamilyManager.CurrentType`, `Document.Regenerate`, `IFailuresPreprocessor` | Non-destructively flexes all `FamilyType`s (or custom overrides), reporting warnings/errors and measured 3D form bounding-box deltas (mm). |
-| `family_load_into_project` | `GeometryNew` | `Document.LoadFamily(Document/string, IFamilyLoadOptions)` | Loads an open `.rfa` or `.rfa` file on disk into an open `.rvt` project (**hard-blocked on protected `Home_ARC/STR/MEP`**). |
-| `audit_families` | `Read` | `FamilyManager`, `Dimension.References`, `GenericForm`, `Family.IsInPlace` | Dual-mode audit: `.rfa` (unused params, unconstrained-form heuristic, file size, health rating) OR `.rvt` (in-place, unused, type bloat, `HNP_*` naming). |
+| Tool | Write Tier | Description |
+|---|---|---|
+| `exp_schedule_csv` | `Read` | Export schedule to UTF-8 RFC-4180 CSV without modifying the `.rvt`. |
+| `exp_view_image` | `Read` | Export a view or sheet PNG (`pixelSize`, `dpi`) for visual verification. |
+| `exp_pdf` | `Read` | Batch-export views/sheets to combined or separate PDFs. |
+| `exp_dwg` | `Read` | Export views/sheets to mm DWG files. |
+| `exp_ifc` | `Read` | Export IFC (`IFC4RV`/`IFC2x3CV2`/`IFC4x3`) inside a rolled-back transaction. |
 
 ---
 
-## Phase 5A — MEP Systems & Routing (6 tools)
+## `info_` — Information-First BIM Writes (8 tools)
 
-> MEP geometry creation/connection tools (`GeometryNew` / `GeometryModify`) are **hard-blocked in code** on protected production models (`Home_ARC`, `Home_STR`, `Home_MEP`).
+> Allowed on protected production models (`Home_ARC`, `Home_STR`, `Home_MEP`) when effective mode >= `InfoWrite`. Never alters 3D construction geometry.
 
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `list_mep_systems` | `Read` | `PipeType`, `PipingSystemType`, `DuctType`, `MechanicalSystemType`, `ConduitType`, `Piping/Mechanical/ElectricalSystem` | Lists loaded MEP curve types, system types, and active MEP systems with element counts. |
-| `create_pipes` | `GeometryNew` | `Pipe.Create`, `RBS_PIPE_DIAMETER_PARAM`, `NewElbowFitting`/`NewTransitionFitting` | Batch-creates plumbing pipes with diameter, optional `slopePercent` (e.g., `-2.0` for `TCVN 4474` sanitary drains), `useFflBase`, `VH_Key`, and optional sequential auto-connect. |
-| `create_ducts` | `GeometryNew` | `Duct.Create`, `RBS_CURVE_DIAMETER/WIDTH/HEIGHT_PARAM` | Batch-creates round or rectangular HVAC ducts with optional sequential auto-connect. |
-| `create_conduits` | `GeometryNew` | `Conduit.Create`, `RBS_CONDUIT_DIAMETER_PARAM` | Batch-creates electrical conduits with diameter and optional sequential auto-connect. |
-| `place_mep_fixtures` | `GeometryNew` | `Document.Create.NewFamilyInstance`, `INSTANCE_ELEVATION_PARAM`, `ElementTransformUtils.RotateElement` | Batch-places plumbing/mechanical/electrical/lighting fixtures with FFL offset, rotation, `Mark`, and `VH_Key`. |
-| `connect_mep_elements` | `GeometryModify` | `ConnectorManager`, `NewElbowFitting`, `NewTeeFitting`, `NewTransitionFitting`, `Connector.ConnectTo` | Connects 2 (or 3 for Tee) MEP elements at their closest unconnected same-domain connectors. |
-
----
-
-## Phase 5B — Documentation: Views, Sheets, Tags, Dimensions, Annotations & Overrides (8 tools)
-
-> All Documentation tools are classified **`InfoWrite`** (non-destructive 2D documentation layer — does not alter 3D building geometry).
-
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `create_views` | `InfoWrite` | `ViewPlan.Create`, `ViewSection.CreateSection`, `ElevationMarker.CreateElevationMarker`, `View3D.CreateIsometric` | Batch-creates FloorPlan, CeilingPlan, Section, Elevation, or 3D isometric views with scale & ViewTemplate. |
-| `configure_view` | `InfoWrite` | `View.Scale/DetailLevel/DisplayStyle/ViewTemplateId/CropBoxActive`, `SetCategoryHidden`, `DisableTemporaryViewMode` | Configures view scale, detail level, display style, template, crop box, hidden categories, or resets temporary hide/isolate. |
-| `create_sheets` | `InfoWrite` | `ViewSheet.Create`, `SHEET_DRAWN_BY/CHECKED_BY/ISSUE_DATE` | Batch-creates sheets with titleblock (auto-prefers `HNP_TB_*`), Drawn/Checked/Date metadata, `VH_Key`, and custom parameters. |
-| `place_views_on_sheet` | `InfoWrite` | `Viewport.CanAddViewToSheet`, `Viewport.Create`, `ScheduleSheetInstance.Create` | Places views or schedules on a sheet at explicit mm coordinates or automatic A3/custom grid layout. |
-| `tag_elements` | `InfoWrite` | `IndependentTag.Create`, `Document.Create.NewRoomTag`, `GetTaggedLocalElementIds` | Batch-tags explicit element IDs or all untagged visible elements of a category in a view (Doors, Windows, Rooms, etc.). |
-| `add_dimensions` | `InfoWrite` | `Document.Create.NewDimension`, `HostObjectUtils.GetSideFaces` | Auto-dimensions X/Y/Both grid chains or explicit parallel walls/elements in a 2D view. |
-| `add_annotations` | `InfoWrite` | `TextNote.Create`, `TextNote.AddLeader`, `Document.Create.NewDetailCurve` | Adds text notes (with optional straight leaders) and detail lines (with optional line styles) in a 2D view. |
-| `set_view_overrides` | `InfoWrite` | `OverrideGraphicSettings`, `FillPattern.IsSolidFill`, `View.SetElementOverrides` | Applies or clears per-element RGB solid fill, projection line color, transparency, and halftone in a review view. |
+| Tool | Write Tier | Description |
+|---|---|---|
+| `info_set_selection` | `Read` | Highlight specific 64-bit ElementIds in Revit (optional zoom to fit). |
+| `info_set_parameters` | `InfoWrite` | Batch-set parameters by `elementId`/`uniqueId`/`vhKey` (`dryRun`, bulk >20 `confirmToken`). |
+| `info_ensure_shared_params` | `InfoWrite` | Load `config/shared_parameters.txt` (preserving `VH_*` GUIDs) and bind missing categories. |
+| `info_apply_param_table` | `InfoWrite` | Bulk-apply tabular rows keyed by `vhKey`/`mark`/`roomNumber`/`elementId`/`uniqueId` (Excel sync). |
+| `info_upsert_materials` | `InfoWrite` | Create/update materials (e.g. `MAT-01..MAT-14` RGB, transparency, class, metadata). |
+| `info_apply_finishes` | `InfoWrite` | Assign Room `Floor`/`Wall`/`Ceiling`/`Base` finish metadata + `VH_*` finish parameters. |
+| `info_create_schedule` | `InfoWrite` | Create a single- or multi-category schedule with requested fields (`dryRun`). |
+| `info_fix_wall_finish_side` | `InfoWrite` | **Zero-shift replacement for `Wall.Flip()`** (`dryRun=true` default): swaps to identical-thickness `_Rev` type (safe on Pinned walls) and enforces `MaxWallShift <= 0.0001 mm` & `MaxInsertShift <= 0.0001 mm`. |
 
 ---
 
-## Phase 5C — Optional Unsafe C# Script Escape Hatch (1 tool)
+## `qa_` — Model Checking, Clashes & Rule Pack (14 tools)
 
-| Tool | Write Tier | Revit API Members Used | Description |
-|---|---|---|---|
-| `run_revit_script` | `UnsafeScript` | Out-of-process Roslyn (`VibeRevit.McpServer`) + collectible `AssemblyLoadContext` (`VibeRevit.Revit`) | **Disabled by default.** Requires `VIBE_REVIT_ALLOW_SCRIPT=1`, Revit ribbon **`Script: ON`**, `FullWrite`, and non-protected model (`dryRun=true` default). Compiles C# out-of-process so Revit add-in ships zero Roslyn DLLs; blocks `.Flip()`. |
+| Tool | Write Tier | Description |
+|---|---|---|
+| `qa_warnings` | `Read` | Group Revit warnings with counts, severity, failing ElementIds, and fixes. |
+| `qa_rooms` | `Read` | Flag unplaced, unenclosed, redundant, tiny, and out-of-tolerance rooms (`VH_TargetArea`). |
+| `qa_duplicates` | `Read` | Find identical same-type overlapping elements within tolerance. |
+| `qa_clashes` | `Read` | Two-stage AABB + Solid boolean 3D clash detection across host + loaded links. |
+| `qa_unjoined` | `Read` | Find overlapping Wall–Floor and Wall–Wall pairs missing geometry joins. |
+| `qa_naming` | `Read` | Validate placed (and optional unused) types against `HNP_<ABBR>_<Name>` or custom regex. |
+| `qa_required_params` | `Read` | Scan categories for missing/empty required parameters (default `VH_Key`, `Mark`). |
+| `qa_unused_types` | `Read` | List zero-instance types, flagging loadable `FamilySymbol`s as safely purgeable. |
+| `qa_door_window_schedule` | `Read` | Check missing/duplicate Marks, Mark vs `VH_Tag`, type-name `WxH` vs actual size, and BOQ parity. |
+| `qa_ceiling_heights` | `Read` | Check FFL clear heights (`SSL - h_fin`) against wet (`2400 mm`) and fan (`2550 mm`) minimums. |
+| `qa_mep_connectors` | `Read` | Report unconnected physical Piping/HVAC/Electrical connectors with 3D coordinates. |
+| `qa_pipe_slope` | `Read` | Check horizontal pipe slopes against min/max % (default `1.0%–5.0%`, `TCVN 4474`). |
+| `qa_rule_pack` | `Read` | Run House Plan 5 `R0..R10` + custom thresholds, prioritize `Critical -> Major -> Minor`, save `.md`/`.json`. |
+| `qa_auto_fix` | `InfoWrite` / `GeometryModify` | Dry-run-first fixes (`delete_unplaced_rooms`, `purge_unused_loadable_types`, `populate_missing_vh_keys` [`InfoWrite`]; `join_unjoined_walls_floors` [`GeometryModify`, blocked on protected models]). |
 
 ---
 
-## MCP Resources & Prompts
-- **Resources:** `vibe://profile`, `vibe://standards/naming`, `vibe://standards/parameters`, `vibe://workflow/checklist`
-- **Prompts:** `house_workflow(stage)`, `qa_review(targetDocument)`, `info_sync()`
+## `doc_` — Documentation: Views, Sheets, Tags, Dimensions & Overrides (8 tools)
+
+> All `doc_*` tools are classified **`InfoWrite`** (non-destructive 2D documentation layer).
+
+| Tool | Write Tier | Description |
+|---|---|---|
+| `doc_create_views` | `InfoWrite` | Batch-create FloorPlan, CeilingPlan, Section, Elevation, or 3D isometric views. |
+| `doc_configure_view` | `InfoWrite` | Set view scale, detail level, display style, template, crop box, hidden categories, or reset temp modes. |
+| `doc_create_sheets` | `InfoWrite` | Batch-create sheets with titleblock (auto-prefers `HNP_TB_*`), Drawn/Checked/Date, and `VH_Key`. |
+| `doc_place_views_on_sheet` | `InfoWrite` | Place views or schedules on a sheet at explicit mm coordinates or automatic grid layout. |
+| `doc_tag_elements` | `InfoWrite` | Batch-tag explicit IDs or all untagged visible elements of a category (Doors, Windows, Rooms, etc.). |
+| `doc_add_dimensions` | `InfoWrite` | Auto-dimension X/Y/Both grid chains or parallel walls/elements in a 2D view. |
+| `doc_add_annotations` | `InfoWrite` | Add text notes (with optional leaders) and detail lines in a 2D view. |
+| `doc_view_overrides` | `InfoWrite` | Apply or clear per-element RGB fill/line color, transparency, and halftone in a review view. |
+
+---
+
+## `mod_` — 3D Modelling, Edits & Atomic Batch (25 tools)
+
+> All `mod_*` geometry tools are **hard-blocked in code** on protected production models (`Home_ARC`, `Home_STR`, `Home_MEP`) — use on `*-mcp-test` scratch models in `FullWrite` mode.
+
+| Tool | Write Tier | Description |
+|---|---|---|
+| `mod_create_levels` | `GeometryNew` | Create/update levels at elevations (with optional floor plans & `VH_Key`). |
+| `mod_create_grids` | `GeometryNew` | Create straight or curved grids. |
+| `mod_create_walls` | `GeometryNew` | Batch/polyline walls (open or closed), top level, `useFflBase`, location line, `VH_Key`. |
+| `mod_create_floors` | `GeometryNew` | Create finish floors (`+h_fin`) or structural slabs with opening loops & slope arrow. |
+| `mod_create_ceilings` | `GeometryNew` | Create ceilings with cutout loops and FFL clear height (`useFflBase=true`). |
+| `mod_create_roof` | `GeometryNew` | Create flat or sloped footprint roofs. |
+| `mod_create_stair` | `GeometryNew` | Create straight or multi-run (L/U) stairs with auto landings & FFL offsets. |
+| `mod_create_railing` | `GeometryNew` | Create freestanding polyline railings or auto-hosted stair railings. |
+| `mod_create_opening` | `GeometryNew` | Create shaft openings (e.g. Shaft `S1`), floor/roof cutouts, or rectangular wall openings. |
+| `mod_create_columns` | `GeometryNew` | Batch-place structural/architectural columns between base/top levels. |
+| `mod_create_beams` | `GeometryNew` | Batch-place structural framing beams along start -> end lines. |
+| `mod_create_foundations` | `GeometryNew` | Batch-place isolated footings at XY coordinates on a level. |
+| `mod_create_toposolid` | `GeometryNew` | Create Revit 2024+ `Toposolid` from boundary + elevation points. |
+| `mod_create_property_line` | `GeometryNew` | Native `PropertyLine` on Revit 2027+; closed boundary Model Lines fallback on 2025/2026. |
+| `mod_create_rooms` | `GeometryNew` | Batch-place rooms with Number, Name, `VH_RoomId`, `VH_Key`, `VH_TargetArea`. |
+| `mod_place_family_instance` | `GeometryNew` | Place hosted doors/windows or level-based furniture/fixtures/casework with FFL offset & rotation. |
+| `mod_move` | `GeometryModify` | Translate elements by `(dx, dy, dz)` (bulk >20 `confirmToken`). |
+| `mod_copy` | `GeometryNew` | Copy elements by `(dx, dy, dz)`. |
+| `mod_rotate` | `GeometryModify` | Rotate elements around vertical Z axis through `center (x, y)`. |
+| `mod_mirror` | `GeometryNew` / `Modify` | Mirror elements across 2D axis line (`copy=true\|false`). |
+| `mod_array` | `GeometryNew` | Create unassociated linear or radial element arrays. |
+| `mod_delete` | `GeometryModify` | Destructive delete (`dryRun=true` default, bulk `confirmToken`, reports cascaded IDs). |
+| `mod_join_unjoin` | `GeometryModify` | Join, unjoin, or switch join order for element pairs. |
+| `mod_change_type` | `GeometryModify` | Swap compatible `ElementType` on elements (use `info_fix_wall_finish_side` for walls). |
+| `mod_batch` | *(highest step tier)* | Execute multiple commands atomically in one `TransactionGroup` with rollback on error or `dryRun=true`. |
+
+---
+
+## `fam_` — Family Editor Authoring & Family Audit (13 tools)
+
+| Tool | Write Tier | Description |
+|---|---|---|
+| `fam_list_templates` | `Read` | List installed `.rft` family templates, prioritizing English Metric. |
+| `fam_new` | `GeometryNew` | Create a new `.rfa` from a template; optionally save and open visibly in Revit UI. |
+| `fam_ref_planes` | `GeometryNew` | Create named `ReferencePlane`s with `IsReference` role and origin flag. |
+| `fam_parameters` | `InfoWrite` | Add type/instance family or shared parameters, initial values, and two-pass formulas. |
+| `fam_create_form` | `GeometryNew` | Create solid/void `Extrusion`/`Blend`/`Sweep`/`Revolve` forms with void cuts & material binding. |
+| `fam_dimension` | `GeometryNew` | Dimension parallel `ReferencePlane`s or `FormFace`s with lock, `EQ` symmetry, or parameter label. |
+| `fam_alignment` | `GeometryNew` | Align and lock form faces (`+X/-X/+Y/-Y/+Z/-Z`) to named `ReferencePlane`s. |
+| `fam_types` | `InfoWrite` | Create/update `FamilyType`s and set unit-converted parameter values. |
+| `fam_appearance` | `InfoWrite` | Assign subcategories, bind Material parameters, and configure Coarse/Medium/Fine visibility. |
+| `fam_mep_connector` | `GeometryNew` | Place Piping, Duct, Electrical, Conduit, or CableTray connectors on form faces. |
+| `fam_flex_test` | `Read` | Non-destructively flex all types (or custom overrides) in a rolled-back transaction and report deltas/warnings. |
+| `fam_load` | `GeometryNew` | Load `.rfa` into target `.rvt` (**hard-blocked on protected `Home_ARC/STR/MEP`**). |
+| `fam_audit` | `Read` | Dual-mode audit: `.rfa` (unused params, constraints, size, health) OR `.rvt` (in-place, unused, type bloat, `HNP_*`). |
+
+---
+
+## `mep_` — MEP Systems & Routing (6 tools)
+
+| Tool | Write Tier | Description |
+|---|---|---|
+| `mep_list_systems` | `Read` | List loaded MEP curve types, system types, and active MEP systems with element counts. |
+| `mep_create_pipes` | `GeometryNew` | Batch-create plumbing pipes with diameter, optional `slopePercent` (`-2.0` for `TCVN 4474`), and auto-connect. |
+| `mep_create_ducts` | `GeometryNew` | Batch-create round or rectangular HVAC ducts with optional auto-connect. |
+| `mep_create_conduits` | `GeometryNew` | Batch-create electrical conduits with diameter and optional auto-connect. |
+| `mep_place_fixtures` | `GeometryNew` | Batch-place plumbing/mechanical/electrical/lighting fixtures with FFL offset and rotation. |
+| `mep_connect` | `GeometryModify` | Connect 2 (or 3 for Tee) MEP elements at their closest unconnected same-domain connectors. |
+
+---
+
+## `dev_` — Optional Unsafe C# Script Escape Hatch (1 tool, Hidden by Default)
+
+| Tool | Write Tier | Description |
+|---|---|---|
+| `dev_run_script` | `UnsafeScript` | **Hidden unless `VIBE_REVIT_ALLOW_SCRIPT=1`.** Also requires Revit ribbon **`Script: ON`**, `FullWrite`, and non-protected model (`dryRun=true` default). Compiles C# out-of-process via Roslyn in `VibeRevit.McpServer` and blocks `.Flip()`. |
+
+---
+
+## MCP Resources, Prompts & Antigravity Skills
+
+- **Core Project Resources (`revit-core`):** `vibe://profile`, `vibe://standards/naming`, `vibe://standards/parameters`, `vibe://workflow/checklist`
+- **Per-Group Task Guides (dynamically scoped to active groups only):**
+  - Resources: `vibe://guide/<group>` (`core`, `read`, `info`, `exp`, `qa`, `doc`, `mod`, `mep`, `fam`, `dev`)
+  - Prompts: `guide_<group>`, plus `house_workflow(stage)` (`core`), `info_sync()` (`info`), `qa_review(targetDocument)` (`qa`)
+- **Progressive-Disclosure Antigravity Skills (`.agents/skills/`):** `revit-info-bim`, `revit-qa`, `revit-docs`, `revit-modeling`, `revit-family`, `revit-mep`

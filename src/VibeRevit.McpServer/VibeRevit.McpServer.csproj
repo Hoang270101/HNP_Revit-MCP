@@ -20,5 +20,6 @@
   <ItemGroup>
     <None Include="..\..\profiles\house-plan-5.json" Link="profiles\house-plan-5.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\config\shared_parameters.txt" Link="config\shared_parameters.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\guides\*.md" Link="guides\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
