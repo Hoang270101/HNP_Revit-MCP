@@ -1,6 +1,38 @@
 # VibeRevit MCP v2
 
-Production-quality C# MCP server and multi-version Autodesk Revit add-in (Revit 2025, 2026, and 2027+) for **Vibe Home / House Plan 5** and general house-modelling workflows.
+**English** | [Tiếng Việt](README.vi.md)
+
+C# MCP server and multi-version Autodesk Revit add-in (Revit 2025, 2026, and 2027+) for **Vibe Home / House Plan 5** and general BIM workflows.
+
+## TL;DR
+
+### What It Does (103 Tools in 7 Modular Groups)
+Connects AI clients (**Antigravity IDE**, **Claude Desktop**, **Claude Code**) to a live Autodesk Revit session over a local current-user Named Pipe:
+- **`revit-core` (`core_`, `read_`, `exp_` — 28 tools):** Session handshake, undo, model/element/level/grid/link/parameter/material/schedule queries, quantity takeoff, and PNG/PDF/DWG/IFC/CSV export.
+- **`revit-info` (`info_` — 8 tools):** Information-First BIM — `VH_*` shared parameters, bulk Excel parameter sync, `MAT-01..14` materials, room finishes, schedules, viewport highlighting, and **zero-shift wall finish-side fix** (never flips walls).
+- **`revit-qa` (`qa_` — 14 tools):** `R0–R10` rule pack, warning triage, room checks, 3D cross-link clash detection, naming/parameter compliance, and dry-run-first auto-fixes.
+- **`revit-docs` (`doc_` — 8 tools):** Floor plans, sections, 3D views, view config, sheets, auto-grid viewports, batch tags, grid/element dimensions, annotations, and color overrides.
+- **`revit-mep` (`mep_` — 6 tools):** MEP system listing, sloped gravity pipes (`TCVN 4474`), ducts, conduits, fixtures, and auto-connecting fittings.
+- **`revit-family` (`fam_` — 13 tools):** Parametric `.rfa` Family Editor authoring, ref planes, formulas, solid/void forms, face-locking alignments, labeled dims, MEP connectors, non-destructive flex-testing, audit, and guarded load.
+- **`revit-model` (`mod_` — 25 tools):** 3D architectural/structural/site modeling, edits, and atomic batches (restricted to scratch `*-mcp-test` models).
+- **Safe & Token-Lean by Design:** Defaults to `ReadOnly` (server + Revit **Vibe MCP** ribbon), hard-blocks 3D edits on production models (`Home_ARC`/`Home_STR`/`Home_MEP`), ships **0 third-party DLLs** in Revit, and cuts idle tool-schema tokens by **76.5%** (grouped) to **87.7%** (`--dynamic` with `core_use_groups`).
+
+### Quick Install (Windows)
+**Requires:** Autodesk Revit 2025 / 2026 / 2027, Git, and [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+```powershell
+# 1. Install .NET 10 SDK (skip if already installed)
+winget install Microsoft.DotNet.SDK.10
+
+# 2. Clone and run the installer (change 2025 to 2026 or 2027 if needed)
+git clone https://github.com/Hoang270101/HNP_Revit-MCP.git
+cd HNP_Revit-MCP
+powershell -ExecutionPolicy Bypass -File ".\scripts\install.ps1" -RevitVersion 2025 -ServerMaxMode FullWrite
+```
+
+**3. Finish setup:** Restart Revit (click **Always Load** if prompted), reload MCP in Antigravity IDE (or Claude Desktop), open a model, and run `core_ping`. *(The Revit ribbon still starts safely in **ReadOnly** until you click `Mode`.)*
+
+---
 
 > **Current Milestone:** **v2.6 (Modular Prefixed Tool Groups & Task Guides)** — **103 MCP tools** organized into clean short-prefix groups (`core_`, `read_`, `info_`, `exp_`, `qa_`, `doc_`, `mod_`, `mep_`, `fam_`, opt-in `dev_`) with **1-click grouped servers** (~76.5% fewer idle tokens) AND optional **0-click dynamic loading** (`--dynamic` / `core_use_groups`, ~87.7% fewer boot tokens), plus per-group workflow guides (`guides/*.md`, `vibe://guide/<group>`) and progressive-disclosure `.agents/skills/`.
 
@@ -135,8 +167,10 @@ powershell -ExecutionPolicy Bypass -File ".\scripts\build.ps1" -RevitVersion all
   ```
 
 ## Documentation
+- [Tiếng Việt (`README.vi.md`)](README.vi.md)
 - [Prefixed Tool Groups & Reference (103 tools)](docs/TOOLS.md)
 - [Per-Group Task Guides (`guides/`)](guides/core.md)
 - [House-Modelling Workflow & Standards](docs/HOUSE_WORKFLOW.md)
 - [Revit API Limits & Workarounds](docs/API_LIMITS.md)
 - [Phase 0–5 In-Revit Verification Checklists](docs/CHECKLIST_PHASE5.md)
+- [Roadmap RFC: Safe Code Mode (Placeholder)](docs/roadmap/code-mode/README.md)
